@@ -130,26 +130,30 @@
           </select>
         </div>
 
-        <!-- Period Filter (Q1-Q4 & All 12 Months) -->
+        <!-- Period Filter (Bulan: Jan-Des, followed by Quartal: Q1-Q4) -->
         <div>
           <label for="periodFilter" class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5">Bulan / Periode</label>
           <select id="periodFilter" class="w-full rounded-xl border border-white/15 bg-neutral-950/70 px-3.5 py-2.5 text-sm font-medium text-slate-100 focus:border-emerald-400 focus:ring-2 focus:ring-emerald-500/20 outline-none transition">
-            <option value="Q4">Q4 Total (Okt - Des)</option>
-            <option value="Q3">Q3 Total</option>
-            <option value="Q2">Q2 Total</option>
-            <option value="Q1">Q1 Total</option>
-            <option value="Jan">Januari 2026</option>
-            <option value="Feb">Februari 2026</option>
-            <option value="Mar">Maret 2026</option>
-            <option value="Apr">April 2026</option>
-            <option value="Mei">Mei 2026</option>
-            <option value="Jun">Juni 2026</option>
-            <option value="Jul">Juli 2026</option>
-            <option value="Ags">Agustus 2026</option>
-            <option value="Sep">September 2026</option>
-            <option value="Okt">Oktober 2026</option>
-            <option value="Nov">November 2026</option>
-            <option value="Des">Desember 2026</option>
+            <optgroup label="Bulan">
+              <option value="Jan">Januari 2026</option>
+              <option value="Feb">Februari 2026</option>
+              <option value="Mar">Maret 2026</option>
+              <option value="Apr">April 2026</option>
+              <option value="Mei">Mei 2026</option>
+              <option value="Jun">Juni 2026</option>
+              <option value="Jul">Juli 2026</option>
+              <option value="Ags">Agustus 2026</option>
+              <option value="Sep">September 2026</option>
+              <option value="Okt">Oktober 2026</option>
+              <option value="Nov">November 2026</option>
+              <option value="Des">Desember 2026</option>
+            </optgroup>
+            <optgroup label="Quartal">
+              <option value="Q1">Q1 Total (Jan - Mar)</option>
+              <option value="Q2">Q2 Total (Apr - Jun)</option>
+              <option value="Q3">Q3 Total (Jul - Sep)</option>
+              <option value="Q4" selected>Q4 Total (Okt - Des)</option>
+            </optgroup>
           </select>
         </div>
 
@@ -267,6 +271,58 @@
       </div>
       <div id="h2hComparisonGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4">
         <!-- Populated dynamically -->
+      </div>
+    </section>
+
+    <!-- NEW: Target Harian Per District & Salesman (Sesuai Time Gone) -->
+    <section class="bg-zinc-900/80 backdrop-blur-md rounded-2xl shadow-lg border border-amber-500/25 p-5 space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <h2 class="text-base font-bold text-white flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-amber-400 inline-block"></span>
+            Target Harian yang Harus Dikejar (Per District &amp; Salesman)
+          </h2>
+          <p class="text-xs text-slate-400">
+            Dihitung otomatis dari sisa target (<span class="text-slate-200 font-medium">Target &minus; Actual</span>) dibagi sisa hari sesuai Time Gone (<span id="dailyTimeGoneLabel" class="text-emerald-300 font-semibold">84.8%</span>).
+          </p>
+        </div>
+        <div class="flex items-center gap-2.5 bg-neutral-950/70 border border-white/10 rounded-xl px-3 py-2 self-start sm:self-auto">
+          <label for="remainingDaysInput" class="text-xs text-slate-300 font-medium whitespace-nowrap">Sisa Hari Kerja:</label>
+          <input type="number" id="remainingDaysInput" min="1" max="92" value="14" class="w-16 rounded-lg border border-white/15 bg-zinc-900 px-2 py-1 text-xs font-bold text-amber-300 text-center focus:border-amber-400 outline-none" />
+          <span class="text-xs text-slate-400">hari</span>
+        </div>
+      </div>
+
+      <!-- Summary per District / Team -->
+      <div>
+        <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2.5">Ringkasan Target Harian per District / Team</h3>
+        <div id="dailyTargetDistrictGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+
+      <!-- Detailed Table per Salesman -->
+      <div class="pt-2 border-t border-white/10">
+        <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2.5">Rincian Target Harian per Salesman</h3>
+        <div class="overflow-x-auto custom-scrollbar rounded-xl border border-white/10">
+          <table class="w-full text-xs sm:text-sm text-left whitespace-nowrap">
+            <thead class="bg-neutral-950/70 text-slate-300 text-[11px] uppercase font-semibold border-b border-white/10">
+              <tr>
+                <th class="px-4 py-2.5">Kode</th>
+                <th class="px-4 py-2.5">Nama Salesman</th>
+                <th class="px-4 py-2.5">Team / District</th>
+                <th class="px-4 py-2.5 text-right">Sisa Target Value</th>
+                <th class="px-4 py-2.5 text-right text-amber-300">Target / Hari (Value)</th>
+                <th class="px-4 py-2.5 text-right">Sisa AO</th>
+                <th class="px-4 py-2.5 text-right text-sky-300">Target / Hari (AO)</th>
+                <th class="px-4 py-2.5 text-center">Status</th>
+              </tr>
+            </thead>
+            <tbody id="dailyTargetSalesTableBody" class="divide-y divide-white/5 text-slate-200">
+              <!-- Populated dynamically -->
+            </tbody>
+          </table>
+        </div>
       </div>
     </section>
 
@@ -801,8 +857,118 @@
       aoBadge.className = `px-2.5 py-0.5 rounded-full text-xs font-bold ${getAoBadgeClass(totPctAO, timeGone)}`;
 
       renderTeamComparison(period, timeGone);
+      renderDailyTargets(data, period, timeGone);
       renderTable(data, { totTgtAO, totActAO, totPctAO, totTgtVal, totActVal, totGapVal, totPctVal }, timeGone);
       renderCharts(data, timeGone);
+    }
+
+    function getDefaultRemainingDays(period, timeGone) {
+      const totalDaysMap = {
+        Q4: 92, Q3: 92, Q2: 91, Q1: 90,
+        Jan: 31, Feb: 28, Mar: 31, Apr: 30, Mei: 31, Jun: 30,
+        Jul: 31, Ags: 31, Sep: 30, Okt: 31, Nov: 30, Des: 31
+      };
+      const total = totalDaysMap[period] || 30;
+      if (timeGone >= 100) return 0;
+      return Math.max(1, Math.round(total * (1 - timeGone / 100)));
+    }
+
+    function renderDailyTargets(data, period, timeGone) {
+      const remInput = document.getElementById('remainingDaysInput');
+      const remDays = Math.max(1, parseInt(remInput ? remInput.value : '14', 10) || 14);
+      document.getElementById('dailyTimeGoneLabel').textContent = `${timeGone.toFixed(1)}% (${period})`;
+
+      // 1. Aggregate per District / Team
+      const groupMap = {};
+      data.forEach(r => {
+        const key = getTeamGroup(r);
+        if (!groupMap[key]) {
+          groupMap[key] = { name: key, tgtVal: 0, actVal: 0, tgtAO: 0, actAO: 0, salesCount: 0 };
+        }
+        groupMap[key].tgtVal += r.tgtVal;
+        groupMap[key].actVal += r.actVal;
+        groupMap[key].tgtAO += r.tgtAO;
+        groupMap[key].actAO += r.actAO;
+        groupMap[key].salesCount += 1;
+      });
+
+      const order = ['Team Firdaus', 'Team Anggi', 'MUARA BUNGO', 'SAROLANGUN', 'Indogrosir (IGR)'];
+      const keys = Object.keys(groupMap).sort((a, b) => {
+        const ia = order.indexOf(a);
+        const ib = order.indexOf(b);
+        return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+      });
+
+      const gridEl = document.getElementById('dailyTargetDistrictGrid');
+      if (gridEl) {
+        if (keys.length === 0) {
+          gridEl.innerHTML = `<div class="col-span-full text-center text-xs text-slate-400 py-4">Tidak ada data district sesuai filter.</div>`;
+        } else {
+          gridEl.innerHTML = keys.map(k => {
+            const g = groupMap[k];
+            const sisaVal = Math.max(0, g.tgtVal - g.actVal);
+            const dailyVal = sisaVal / remDays;
+            const sisaAO = Math.max(0, g.tgtAO - g.actAO);
+            const dailyAO = sisaAO / remDays;
+            const achieved = sisaVal === 0 && g.tgtVal > 0;
+
+            return `
+              <div class="rounded-xl bg-neutral-950/70 border ${achieved ? 'border-emerald-500/30' : 'border-amber-500/25'} p-3.5 flex flex-col justify-between gap-2">
+                <div class="flex items-center justify-between gap-1">
+                  <span class="text-xs font-bold text-white truncate">${k}</span>
+                  <span class="text-[10px] px-2 py-0.5 rounded-full font-semibold ${achieved ? 'bg-emerald-500/20 text-emerald-300' : 'bg-amber-500/20 text-amber-300'}">
+                    ${achieved ? 'Tercapai' : `${remDays} hr`}
+                  </span>
+                </div>
+                <div>
+                  <span class="block text-[10px] text-slate-400 uppercase tracking-wider">Value / Hari</span>
+                  <span class="text-sm font-extrabold ${achieved ? 'text-emerald-400' : 'text-amber-300'}">${achieved ? 'Rp 0' : formatShortIDR(dailyVal)}</span>
+                  <span class="block text-[10px] text-slate-400 mt-0.5">Sisa: ${formatShortIDR(sisaVal)}</span>
+                </div>
+                <div class="pt-2 border-t border-white/10 flex items-center justify-between text-[11px]">
+                  <span class="text-slate-400">AO / Hari:</span>
+                  <span class="font-bold text-sky-300">${dailyAO > 0 ? dailyAO.toFixed(1) : '0'} <span class="text-slate-400 font-normal">(sisa ${formatNumber(sisaAO)})</span></span>
+                </div>
+              </div>
+            `;
+          }).join('');
+        }
+      }
+
+      // 2. Detailed rows per Salesman (sorted by highest remaining daily Value target)
+      const sortedRows = [...data].sort((a, b) => Math.max(0, b.tgtVal - b.actVal) - Math.max(0, a.tgtVal - a.actVal));
+      const tbody = document.getElementById('dailyTargetSalesTableBody');
+      if (tbody) {
+        if (sortedRows.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="8" class="px-4 py-6 text-center text-slate-400">Tidak ada data salesman sesuai filter.</td></tr>`;
+        } else {
+          tbody.innerHTML = sortedRows.map(r => {
+            const sisaVal = Math.max(0, r.tgtVal - r.actVal);
+            const dailyVal = sisaVal / remDays;
+            const sisaAO = Math.max(0, r.tgtAO - r.actAO);
+            const dailyAO = sisaAO / remDays;
+            const isAchieved = sisaVal === 0 && r.tgtVal > 0;
+            const valStatus = getStatusInfo(r.pctVal, timeGone);
+
+            return `
+              <tr class="hover:bg-white/5 transition">
+                <td class="px-4 py-2.5 font-mono text-xs text-slate-300">${r.kode}</td>
+                <td class="px-4 py-2.5 font-semibold text-white">${r.nama}</td>
+                <td class="px-4 py-2.5 text-xs text-slate-300">${getTeamGroup(r)}</td>
+                <td class="px-4 py-2.5 text-right tabular-nums text-slate-300">${isAchieved ? 'Rp 0' : formatIDR(sisaVal)}</td>
+                <td class="px-4 py-2.5 text-right tabular-nums font-bold ${isAchieved ? 'text-emerald-400' : 'text-amber-300'}">${isAchieved ? 'Rp 0' : formatIDR(dailyVal)}</td>
+                <td class="px-4 py-2.5 text-right tabular-nums text-slate-300">${formatNumber(sisaAO)}</td>
+                <td class="px-4 py-2.5 text-right tabular-nums font-bold text-sky-300">${dailyAO > 0 ? dailyAO.toFixed(1) : '0'}</td>
+                <td class="px-4 py-2.5 text-center">
+                  <span class="inline-flex px-2 py-0.5 rounded-full text-[10px] font-bold ${isAchieved ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/30' : valStatus.badgeClass}">
+                    ${isAchieved ? 'Tercapai' : valStatus.label}
+                  </span>
+                </td>
+              </tr>
+            `;
+          }).join('');
+        }
+      }
     }
 
     function renderTeamComparison(period, timeGone) {
@@ -1234,8 +1400,15 @@
 
     // Attach Filter Listeners
     document.getElementById('districtFilter').addEventListener('change', renderDashboard);
-    document.getElementById('periodFilter').addEventListener('change', renderDashboard);
+    document.getElementById('periodFilter').addEventListener('change', () => {
+      const period = document.getElementById('periodFilter').value;
+      const defaultDays = getDefaultRemainingDays(period, getTimeGone(period));
+      const remInput = document.getElementById('remainingDaysInput');
+      if (remInput && defaultDays > 0) remInput.value = defaultDays;
+      renderDashboard();
+    });
     document.getElementById('searchInput').addEventListener('input', renderDashboard);
+    document.getElementById('remainingDaysInput').addEventListener('input', renderDashboard);
 
     // =========================================================================
     // 5. REAL-TIME DIGITAL CLOCK (HH:MM:SS WIB)
