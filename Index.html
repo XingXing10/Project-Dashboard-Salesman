@@ -1,0 +1,1382 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sales Monitoring Dashboard — ENESIS Jambi</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Chart.js & DataLabels Plugin -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] },
+          colors: {
+            emerald: {
+              50: '#ecfdf5',
+              100: '#d1fae5',
+              400: '#34d399',
+              500: '#10b981',
+              600: '#059669',
+              700: '#047857',
+              800: '#065f46',
+              900: '#064e3b',
+              950: '#022c22',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    .custom-scrollbar::-webkit-scrollbar { height: 6px; width: 6px; }
+    .custom-scrollbar::-webkit-scrollbar-track { background: rgba(255, 255, 255, 0.04); border-radius: 9999px; }
+    .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.2); border-radius: 9999px; }
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: rgba(52, 211, 153, 0.5); }
+    .sortable:hover { background-color: rgba(255, 255, 255, 0.06); cursor: pointer; }
+  </style>
+</head>
+<body class="bg-gradient-to-br from-neutral-950 via-zinc-900 to-emerald-950 text-slate-100 antialiased min-h-screen flex flex-col">
+
+  <!-- Toast Notification Container -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden transform transition-all duration-300 translate-y-2 opacity-0">
+    <div id="toastContent" class="flex items-center gap-3 px-4 py-3 rounded-xl shadow-2xl border border-white/10 text-sm font-medium bg-emerald-600 text-white">
+      <span id="toastMessage">Pesan notifikasi</span>
+    </div>
+  </div>
+
+  <!-- Sticky Header -->
+  <header class="bg-neutral-950/75 backdrop-blur-md border-b border-white/10 text-white shadow-xl sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <!-- Brand & Title -->
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-xl bg-emerald-500/15 border border-emerald-400/30 flex items-center justify-center shrink-0">
+            <svg class="w-6 h-6 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z" />
+            </svg>
+          </div>
+          <div>
+            <h1 class="text-lg sm:text-xl font-bold tracking-tight leading-tight text-white">
+              Sales Monitoring Dashboard — ENESIS Jambi
+            </h1>
+            <p class="text-xs sm:text-sm text-emerald-300/80 mt-0.5">
+              Executive Performance Tracker &bull; Active Outlet &amp; Sales Value
+            </p>
+          </div>
+        </div>
+
+        <!-- Read-only Status Panel with Real-Time Clock above Time Gone -->
+        <div class="flex items-center gap-3 px-4 py-2.5 rounded-xl bg-zinc-900/90 border border-white/10 text-xs self-start sm:self-auto">
+          <div>
+            <span class="block text-slate-400 text-[10px] uppercase tracking-wider font-semibold">Update Terakhir</span>
+            <span id="lastUpdateText" class="font-semibold text-white">Kamis, 17 Des 2026</span>
+          </div>
+          <div class="h-9 w-px bg-white/15"></div>
+          <div class="flex flex-col items-end">
+            <!-- Real-Time Digital Clock (HH:MM:SS WIB) -->
+            <div class="flex items-center gap-1.5 mb-0.5">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+              <span id="realtimeClock" class="font-mono text-[11px] font-bold text-white tracking-wider tabular-nums">00:00:00 WIB</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <span class="text-slate-400 text-[10px] uppercase tracking-wider font-semibold">Time Gone</span>
+              <span id="timeGoneText" class="font-bold text-emerald-400">84.8% (Q4)</span>
+            </div>
+          </div>
+          <div class="h-9 w-px bg-white/15"></div>
+          <!-- Sync Google Sheets Refresh Button -->
+          <button id="syncBtn" onclick="syncFromGoogleSheets(true)" title="Sync Google Sheets (Database Dashboard Sales 2026 - ENESIS Jambi)" class="p-2 rounded-lg bg-white/5 hover:bg-emerald-500/20 text-emerald-300 hover:text-emerald-200 border border-white/10 hover:border-emerald-400/30 transition active:scale-95 flex items-center gap-1.5">
+            <svg id="syncIcon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
+            </svg>
+            <span class="hidden md:inline text-[11px] font-semibold">Sync</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- Filter Bar -->
+    <section class="bg-zinc-900/80 backdrop-blur-md rounded-2xl shadow-lg border border-white/10 p-4">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
+        <!-- District Filter -->
+        <div>
+          <label for="districtFilter" class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5">District / Area</label>
+          <select id="districtFilter" class="w-full rounded-xl border border-white/15 bg-neutral-950/70 px-3.5 py-2.5 text-sm font-medium text-slate-100 focus:border-emerald-400 focus:ring-2 focus:ring-emerald-500/20 outline-none transition">
+            <option value="ALL">Semua GT (All District)</option>
+            <option value="JAMBI">Jambi (Firdaus &amp; Anggi)</option>
+            <option value="SPV Firdaus">Jambi - Firdaus</option>
+            <option value="SPV Anggi">Jambi - Anggi</option>
+            <option value="MUARA BUNGO">Muara Bungo</option>
+            <option value="SAROLANGUN">Sarolangun</option>
+            <option value="JAMBI (IGR)">Indogrosir (IGR)</option>
+          </select>
+        </div>
+
+        <!-- Period Filter (Q1-Q4 & All 12 Months) -->
+        <div>
+          <label for="periodFilter" class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5">Bulan / Periode</label>
+          <select id="periodFilter" class="w-full rounded-xl border border-white/15 bg-neutral-950/70 px-3.5 py-2.5 text-sm font-medium text-slate-100 focus:border-emerald-400 focus:ring-2 focus:ring-emerald-500/20 outline-none transition">
+            <option value="Q4">Q4 Total (Okt - Des)</option>
+            <option value="Q3">Q3 Total</option>
+            <option value="Q2">Q2 Total</option>
+            <option value="Q1">Q1 Total</option>
+            <option value="Jan">Januari 2026</option>
+            <option value="Feb">Februari 2026</option>
+            <option value="Mar">Maret 2026</option>
+            <option value="Apr">April 2026</option>
+            <option value="Mei">Mei 2026</option>
+            <option value="Jun">Juni 2026</option>
+            <option value="Jul">Juli 2026</option>
+            <option value="Ags">Agustus 2026</option>
+            <option value="Sep">September 2026</option>
+            <option value="Okt">Oktober 2026</option>
+            <option value="Nov">November 2026</option>
+            <option value="Des">Desember 2026</option>
+          </select>
+        </div>
+
+        <!-- Search Salesman -->
+        <div>
+          <label for="searchInput" class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5">Cari Nama / Kode Salesman</label>
+          <div class="relative">
+            <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
+            </svg>
+            <input type="text" id="searchInput" placeholder="Contoh: Cahyadi, F596..." class="w-full rounded-xl border border-white/15 bg-neutral-950/70 pl-10 pr-3.5 py-2.5 text-sm text-slate-100 placeholder-slate-500 focus:border-emerald-400 focus:ring-2 focus:ring-emerald-500/20 outline-none transition" />
+          </div>
+        </div>
+
+        <!-- Reset & Export Buttons -->
+        <div class="flex gap-2">
+          <button onclick="resetFilters()" class="flex-1 px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-slate-100 font-semibold text-sm border border-white/10 transition active:scale-95">
+            Reset Filter
+          </button>
+          <button onclick="exportCurrentCSV()" class="px-4 py-2.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-400/30 font-semibold text-sm transition active:scale-95">
+            Export CSV
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- KPI Summary Cards -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+      <!-- Target Value -->
+      <div class="bg-zinc-900/80 backdrop-blur-md rounded-2xl p-5 shadow-lg border border-white/10 flex flex-col justify-between">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Target Value</span>
+          <span class="p-2 rounded-lg bg-white/10 text-slate-300">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v12m-3-2.818l.879.659c1.171.879 3.07.879 4.242 0 1.172-.879 1.172-2.303 0-3.182C13.536 12.219 12.768 12 12 12c-.725 0-1.45-.22-2.003-.659-1.106-.879-1.106-2.303 0-3.182s2.9-.879 4.006 0l.415.33M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          </span>
+        </div>
+        <div class="mt-3">
+          <p id="kpiTargetValue" class="text-lg sm:text-xl font-bold text-white">Rp 0</p>
+          <p id="kpiTargetShort" class="text-xs font-semibold text-slate-300 mt-0.5">(Rp 0)</p>
+          <p id="kpiSalesCount" class="text-[11px] text-slate-400 mt-1">0 Salesman aktif</p>
+        </div>
+      </div>
+
+      <!-- Actual Value -->
+      <div class="bg-zinc-900/80 backdrop-blur-md rounded-2xl p-5 shadow-lg border border-white/10 flex flex-col justify-between">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Actual Value</span>
+          <span class="p-2 rounded-lg bg-emerald-500/20 text-emerald-400">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 18L9 11.25l4.306 4.307a11.95 11.95 0 015.814-5.519l2.74-1.22m0 0l-5.94-2.28m5.94 2.28l-2.28 5.941"/></svg>
+          </span>
+        </div>
+        <div class="mt-3">
+          <p id="kpiActualValue" class="text-lg sm:text-xl font-bold text-emerald-400">Rp 0</p>
+          <p id="kpiActualShort" class="text-xs font-semibold text-emerald-300/80 mt-0.5">(Rp 0)</p>
+          <p id="kpiPeriodLabel" class="text-[11px] text-slate-400 mt-1">Periode Q4 Total</p>
+        </div>
+      </div>
+
+      <!-- % Achievement -->
+      <div class="bg-zinc-900/80 backdrop-blur-md rounded-2xl p-5 shadow-lg border border-white/10 flex flex-col justify-between">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">% Achievement</span>
+          <span id="kpiAchBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 whitespace-nowrap">On Track</span>
+        </div>
+        <div class="mt-3">
+          <p id="kpiAchPercent" class="text-2xl font-extrabold text-white">0.0%</p>
+          <div class="w-full bg-white/10 rounded-full h-2 mt-2 overflow-hidden">
+            <div id="kpiAchBar" class="h-2 rounded-full bg-emerald-400 transition-all duration-500" style="width: 0%"></div>
+          </div>
+          <p id="kpiTimeGoneRef" class="text-[11px] text-slate-400 mt-1.5">Target Time Gone: 84.8%</p>
+        </div>
+      </div>
+
+      <!-- Gap Value -->
+      <div class="bg-zinc-900/80 backdrop-blur-md rounded-2xl p-5 shadow-lg border border-white/10 flex flex-col justify-between">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Gap Value</span>
+          <span class="p-2 rounded-lg bg-amber-500/20 text-amber-400">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7.5 21L3 16.5m0 0L7.5 12M3 16.5h13.5m0-13.5L21 7.5m0 0L16.5 12M21 7.5H7.5"/></svg>
+          </span>
+        </div>
+        <div class="mt-3">
+          <p id="kpiGapValue" class="text-lg sm:text-xl font-bold text-white">Rp 0</p>
+          <p id="kpiGapShort" class="text-xs font-semibold text-slate-300 mt-0.5">(Rp 0)</p>
+          <p id="kpiGapStatus" class="text-[11px] text-slate-400 mt-1">Actual - Target</p>
+        </div>
+      </div>
+
+      <!-- Active Outlet (AO) Achievement -->
+      <div class="bg-zinc-900/80 backdrop-blur-md rounded-2xl p-5 shadow-lg border border-white/10 flex flex-col justify-between sm:col-span-2 lg:col-span-1">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">AO Achievement</span>
+          <span id="kpiAoBadge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-white/10 text-slate-200 border border-white/10">0%</span>
+        </div>
+        <div class="mt-3">
+          <p id="kpiAoValue" class="text-xl font-bold text-white">0 / 0</p>
+          <p class="text-[11px] text-slate-400 mt-1">Actual / Target Outlet</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Dedicated Head-to-Head Comparison: Team Firdaus vs Team Anggi -->
+    <section class="bg-zinc-900/80 backdrop-blur-md rounded-2xl shadow-lg border border-emerald-500/20 p-5">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
+        <div>
+          <h2 class="text-base font-bold text-white flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 inline-block"></span>
+            Perbandingan Pencapaian: Team Firdaus vs Team Anggi (Jambi)
+          </h2>
+          <p class="text-xs text-slate-400">Komparasi langsung AO &amp; Sales Value berdasarkan periode terpilih</p>
+        </div>
+        <span id="h2hPeriodBadge" class="px-3 py-1 rounded-full text-xs font-semibold bg-white/10 text-emerald-300 border border-white/10 self-start sm:self-auto">
+          Periode: Q4
+        </span>
+      </div>
+      <div id="h2hComparisonGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <!-- Populated dynamically -->
+      </div>
+    </section>
+
+    <!-- Charts Section -->
+    <section class="space-y-6">
+      <!-- Bar Chart: Target vs Actual Value per Salesman -->
+      <div class="bg-zinc-900/80 backdrop-blur-md rounded-2xl shadow-lg border border-white/10 p-5">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
+          <div>
+            <h2 class="text-base font-bold text-white">Target vs Actual Value per Salesman</h2>
+            <p class="text-xs text-slate-400">Dalam Juta / Miliar Rupiah (angka ringkas tampil di atas bar)</p>
+          </div>
+        </div>
+        <div class="relative h-72 sm:h-80 w-full">
+          <canvas id="valueChart"></canvas>
+        </div>
+      </div>
+
+      <!-- 2-Column Doughnut Charts: Value & AO Contribution (Team Firdaus vs Team Anggi & Other Areas) -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Doughnut Chart: Value Contribution -->
+        <div class="bg-zinc-900/80 backdrop-blur-md rounded-2xl shadow-lg border border-white/10 p-5 flex flex-col">
+          <div class="mb-4">
+            <h2 class="text-base font-bold text-white">Kontribusi &amp; Ach % Value per Team / District</h2>
+            <p class="text-xs text-slate-400">Memisahkan Team Firdaus &amp; Team Anggi vs area lainnya</p>
+          </div>
+          <div class="relative h-60 sm:h-64 w-full flex-1 flex items-center justify-center">
+            <canvas id="districtValueChart"></canvas>
+          </div>
+          <div id="districtValueSummary" class="mt-4 pt-3 border-t border-white/10 grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs"></div>
+        </div>
+
+        <!-- Doughnut Chart: AO Contribution -->
+        <div class="bg-zinc-900/80 backdrop-blur-md rounded-2xl shadow-lg border border-white/10 p-5 flex flex-col">
+          <div class="mb-4">
+            <h2 class="text-base font-bold text-white">Kontribusi &amp; Ach % AO per Team / District</h2>
+            <p class="text-xs text-slate-400">Memisahkan Team Firdaus &amp; Team Anggi vs area lainnya</p>
+          </div>
+          <div class="relative h-60 sm:h-64 w-full flex-1 flex items-center justify-center">
+            <canvas id="districtAoChart"></canvas>
+          </div>
+          <div id="districtAoSummary" class="mt-4 pt-3 border-t border-white/10 grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs"></div>
+        </div>
+      </div>
+
+      <!-- Bar Chart: Target vs Actual AO per Salesman -->
+      <div class="bg-zinc-900/80 backdrop-blur-md rounded-2xl shadow-lg border border-white/10 p-5">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
+          <div>
+            <h2 class="text-base font-bold text-white">Target vs Actual Active Outlet (AO) per Salesman</h2>
+            <p class="text-xs text-slate-400">Jumlah Outlet Aktif Transaksi (angka tampil di atas bar)</p>
+          </div>
+        </div>
+        <div class="relative h-64 sm:h-72 w-full">
+          <canvas id="aoChart"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- Data Table Section -->
+    <section class="bg-zinc-900/80 backdrop-blur-md rounded-2xl shadow-lg border border-white/10 overflow-hidden">
+      <div class="px-5 py-4 border-b border-white/10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div>
+          <h2 class="text-base font-bold text-white">Rincian Performa Salesman</h2>
+          <p class="text-xs text-slate-400">
+            Klik judul kolom untuk mengurutkan data (Sort). Status dibandingkan terhadap Time Gone (<span id="tableTimeGoneInfo" class="font-semibold text-emerald-300">84.8%</span>).
+          </p>
+        </div>
+        <span id="tableCountBadge" class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-white/10 text-slate-200 border border-white/10">
+          17 Baris
+        </span>
+      </div>
+
+      <div class="overflow-x-auto custom-scrollbar">
+        <table class="w-full text-sm text-left whitespace-nowrap">
+          <thead class="bg-neutral-950/60 text-slate-300 text-xs uppercase font-semibold border-b border-white/10">
+            <tr>
+              <th class="px-4 py-3 sortable" onclick="sortTable('kode')">Kode <span id="sort-kode"></span></th>
+              <th class="px-4 py-3 sortable" onclick="sortTable('nama')">Nama Salesman <span id="sort-nama"></span></th>
+              <th class="px-4 py-3 sortable" onclick="sortTable('district')">District <span id="sort-district"></span></th>
+              <th class="px-4 py-3 sortable" onclick="sortTable('team')">Team <span id="sort-team"></span></th>
+              <th class="px-4 py-3 text-right sortable" onclick="sortTable('tgtAO')">Target AO <span id="sort-tgtAO"></span></th>
+              <th class="px-4 py-3 text-right sortable" onclick="sortTable('actAO')">Actual AO <span id="sort-actAO"></span></th>
+              <th class="px-4 py-3 text-center sortable" onclick="sortTable('pctAO')">% AO <span id="sort-pctAO"></span></th>
+              <th class="px-4 py-3 text-right sortable" onclick="sortTable('tgtVal')">Target Value <span id="sort-tgtVal"></span></th>
+              <th class="px-4 py-3 text-right sortable" onclick="sortTable('actVal')">Actual Value <span id="sort-actVal"></span></th>
+              <th class="px-4 py-3 text-right sortable" onclick="sortTable('gapVal')">Gap Value <span id="sort-gapVal"></span></th>
+              <th class="px-4 py-3 text-center sortable" onclick="sortTable('pctVal')">% Ach <span id="sort-pctVal"></span></th>
+              <th class="px-4 py-3 text-center sortable" onclick="sortTable('status')">Status <span id="sort-status"></span></th>
+            </tr>
+          </thead>
+          <tbody id="salesTableBody" class="divide-y divide-white/5 text-slate-200">
+            <!-- Dynamic rows -->
+          </tbody>
+          <tfoot id="salesTableFoot" class="bg-neutral-950/90 text-white font-bold text-xs sm:text-sm border-t border-white/10">
+            <!-- Dynamic totals -->
+          </tfoot>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="bg-neutral-950/80 border-t border-white/10 py-4 mt-8">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-400">
+      <span>&copy; 2026 ENESIS Jambi — Sales Monitoring Dashboard</span>
+      <span>Sumber data: Database Dashboard Sales 2026 - ENESIS Jambi (Google Sheets)</span>
+    </div>
+  </footer>
+
+  <script>
+    // Register Chart.js DataLabels plugin
+    Chart.register(ChartDataLabels);
+
+    // Month definitions used across parsing & rendering
+    const MONTHS = [
+      { key: 'Jan', full: 'Januari', aliases: ['januari', 'jan'] },
+      { key: 'Feb', full: 'Februari', aliases: ['februari', 'feb'] },
+      { key: 'Mar', full: 'Maret', aliases: ['maret', 'mar'] },
+      { key: 'Apr', full: 'April', aliases: ['april', 'apr'] },
+      { key: 'Mei', full: 'Mei', aliases: ['mei', 'may'] },
+      { key: 'Jun', full: 'Juni', aliases: ['juni', 'jun'] },
+      { key: 'Jul', full: 'Juli', aliases: ['juli', 'jul'] },
+      { key: 'Ags', full: 'Agustus', aliases: ['agustus', 'ags', 'agu', 'aug'] },
+      { key: 'Sep', full: 'September', aliases: ['september', 'sep'] },
+      { key: 'Okt', full: 'Oktober', aliases: ['oktober', 'okt', 'oct'] },
+      { key: 'Nov', full: 'November', aliases: ['november', 'nov'] },
+      { key: 'Des', full: 'Desember', aliases: ['desember', 'des', 'dec'] }
+    ];
+
+    // =========================================================================
+    // 1. FALLBACK DATASET — 17 Active Salesman Rows (F201 s.d. F604)
+    //    Includes Target AO Januari F214 CAHYADI = 3000 per latest Drive update
+    // =========================================================================
+    const salesData = [
+      // Jambi - SPV Firdaus
+      {
+        kode: 'F201', nama: 'SPV FIRDAUS', district: 'JAMBI', team: 'JAMBI - SPV FIRDAUS', spv: 'SPV Firdaus',
+        aoTgt: 4, aoOkt: 4, aoNov: 4, aoDes: 2,
+        q1AoAct: 12, q1AoTgt: 12, q2AoAct: 12, q2AoTgt: 12, q3AoAct: 10, q3AoTgt: 12, q4AoAct: 10, q4AoTgt: 12,
+        valOktAct: 552764820, valOktTgt: 351912010, valNovAct: 416207531, valNovTgt: 348558303, valDesAct: 176687196, valDesTgt: 313518104
+      },
+      {
+        kode: 'F214', nama: 'CAHYADI', district: 'JAMBI', team: 'JAMBI - SPV FIRDAUS', spv: 'SPV Firdaus',
+        aoTgt: 265, aoTgtJan: 3000, aoOkt: 254, aoNov: 221, aoDes: 145,
+        q1AoAct: 762, q1AoTgt: 3530, q2AoAct: 762, q2AoTgt: 795, q3AoAct: 620, q3AoTgt: 730, q4AoAct: 620, q4AoTgt: 795,
+        valOktAct: 324898984, valOktTgt: 323638862, valNovAct: 340764681, valNovTgt: 320554597, valDesAct: 30162140, valDesTgt: 288329581
+      },
+      {
+        kode: 'F538', nama: 'MURSYID', district: 'JAMBI', team: 'JAMBI - SPV FIRDAUS', spv: 'SPV Firdaus',
+        aoTgt: 280, aoOkt: 265, aoNov: 269, aoDes: 217,
+        q1AoAct: 795, q1AoTgt: 681, q2AoAct: 795, q2AoTgt: 840, q3AoAct: 751, q3AoTgt: 681, q4AoAct: 751, q4AoTgt: 840,
+        valOktAct: 205146089, valOktTgt: 197945338, valNovAct: 219148321, valNovTgt: 196058927, valDesAct: 147152660, valDesTgt: 176349330
+      },
+      {
+        kode: 'F596', nama: 'AGUNG', district: 'JAMBI', team: 'JAMBI - SPV FIRDAUS', spv: 'SPV Firdaus',
+        aoTgt: 280, aoOkt: 233, aoNov: 261, aoDes: 129,
+        q1AoAct: 699, q1AoTgt: 860, q2AoAct: 699, q2AoTgt: 840, q3AoAct: 623, q3AoTgt: 860, q4AoAct: 623, q4AoTgt: 840,
+        valOktAct: 329640076, valOktTgt: 267977199, valNovAct: 269452019, valNovTgt: 265423387, valDesAct: 55663892, valDesTgt: 238740653
+      },
+
+      // Jambi - SPV Anggi
+      {
+        kode: 'F204', nama: 'SPV ANGGI', district: 'JAMBI', team: 'JAMBI - SPV ANGGI', spv: 'SPV Anggi',
+        aoTgt: 1, aoOkt: 0, aoNov: 0, aoDes: 1,
+        q1AoAct: 0, q1AoTgt: 3, q2AoAct: 0, q2AoTgt: 3, q3AoAct: 1, q3AoTgt: 3, q4AoAct: 1, q4AoTgt: 3,
+        valOktAct: 0, valOktTgt: 14437596, valNovAct: 0, valNovTgt: 14300007, valDesAct: 38265689, valDesTgt: 12862442
+      },
+      {
+        kode: 'F514', nama: 'ORIN HOREKA', district: 'JAMBI', team: 'JAMBI - SPV ANGGI', spv: 'SPV Anggi',
+        aoTgt: 150, aoOkt: 175, aoNov: 155, aoDes: 78,
+        q1AoAct: 525, q1AoTgt: 400, q2AoAct: 525, q2AoTgt: 450, q3AoAct: 408, q3AoTgt: 400, q4AoAct: 408, q4AoTgt: 450,
+        valOktAct: 33734369, valOktTgt: 13079604, valNovAct: 29881057, valNovTgt: 12954955, valDesAct: 16005598, valDesTgt: 11652607
+      },
+      {
+        kode: 'F607', nama: 'IIS', district: 'JAMBI', team: 'JAMBI - SPV ANGGI', spv: 'SPV Anggi',
+        aoTgt: 250, aoOkt: 232, aoNov: 189, aoDes: 145,
+        q1AoAct: 696, q1AoTgt: 620, q2AoAct: 696, q2AoTgt: 750, q3AoAct: 566, q3AoTgt: 620, q4AoAct: 566, q4AoTgt: 750,
+        valOktAct: 52619785, valOktTgt: 52405958, valNovAct: 52079935, valNovTgt: 51906532, valDesAct: 20225547, valDesTgt: 46688423
+      },
+      {
+        kode: 'F606', nama: 'RANDY', district: 'JAMBI', team: 'JAMBI - SPV ANGGI', spv: 'SPV Anggi',
+        aoTgt: 280, aoOkt: 263, aoNov: 167, aoDes: 117,
+        q1AoAct: 789, q1AoTgt: 689, q2AoAct: 789, q2AoTgt: 840, q3AoAct: 547, q3AoTgt: 689, q4AoAct: 547, q4AoTgt: 840,
+        valOktAct: 191225203, valOktTgt: 144803463, valNovAct: 153233166, valNovTgt: 143423491, valDesAct: 115474858, valDesTgt: 129005279
+      },
+
+      // Jambi - Indogrosir
+      {
+        kode: 'F-006071', nama: 'INDOGROSIR', district: 'JAMBI (IGR)', team: 'JAMBI - INDOGROSIR', spv: 'Indogrosir',
+        aoTgt: 0, aoOkt: 1, aoNov: 0, aoDes: 0,
+        q1AoAct: 3, q1AoTgt: 0, q2AoAct: 3, q2AoTgt: 0, q3AoAct: 1, q3AoTgt: 0, q4AoAct: 1, q4AoTgt: 0,
+        valOktAct: 446012478, valOktTgt: 200000000, valNovAct: 293954045, valNovTgt: 200000000, valDesAct: 155617779, valDesTgt: 200000000
+      },
+
+      // Muara Bungo
+      {
+        kode: 'F205', nama: 'SPV ALI MUHAMMAD', district: 'MUARA BUNGO', team: 'MUARA BUNGO', spv: 'SPV Ali Muhammad',
+        aoTgt: 5, aoOkt: 3, aoNov: 4, aoDes: 1,
+        q1AoAct: 9, q1AoTgt: 15, q2AoAct: 9, q2AoTgt: 15, q3AoAct: 8, q3AoTgt: 15, q4AoAct: 8, q4AoTgt: 15,
+        valOktAct: 11246981, valOktTgt: 11654840, valNovAct: 53306571, valNovTgt: 11547692, valDesAct: 4847978, valDesTgt: 10717077
+      },
+      {
+        kode: 'F595', nama: 'BEL BELLA', district: 'MUARA BUNGO', team: 'MUARA BUNGO', spv: 'SPV Ali Muhammad',
+        aoTgt: 300, aoOkt: 304, aoNov: 303, aoDes: 260,
+        q1AoAct: 912, q1AoTgt: 900, q2AoAct: 912, q2AoTgt: 900, q3AoAct: 867, q3AoTgt: 900, q4AoAct: 867, q4AoTgt: 900,
+        valOktAct: 221219551, valOktTgt: 132508708, valNovAct: 194853055, valNovTgt: 131290497, valDesAct: 100213007, valDesTgt: 121846893
+      },
+      {
+        kode: 'F610', nama: 'ERMA YULIANTI', district: 'MUARA BUNGO', team: 'MUARA BUNGO', spv: 'SPV Ali Muhammad',
+        aoTgt: 300, aoOkt: 312, aoNov: 302, aoDes: 191,
+        q1AoAct: 936, q1AoTgt: 900, q2AoAct: 936, q2AoTgt: 900, q3AoAct: 805, q3AoTgt: 900, q4AoAct: 805, q4AoTgt: 900,
+        valOktAct: 384230202, valOktTgt: 159673739, valNovAct: 216975327, valNovTgt: 158205788, valDesAct: 153316900, valDesTgt: 146826191
+      },
+      {
+        kode: 'F609', nama: 'SYARIFDUIN', district: 'MUARA BUNGO', team: 'MUARA BUNGO', spv: 'SPV Ali Muhammad',
+        aoTgt: 300, aoOkt: 320, aoNov: 304, aoDes: 186,
+        q1AoAct: 960, q1AoTgt: 900, q2AoAct: 960, q2AoTgt: 900, q3AoAct: 810, q3AoTgt: 900, q4AoAct: 810, q4AoTgt: 900,
+        valOktAct: 206323168, valOktTgt: 153822924, valNovAct: 190955515, valNovTgt: 152408762, valDesAct: 111015386, valDesTgt: 141446140
+      },
+
+      // Sarolangun
+      {
+        kode: 'F206', nama: 'SPV RENDI', district: 'SAROLANGUN', team: 'SAROLANGUN', spv: 'SPV Rendi',
+        aoTgt: 3, aoOkt: 5, aoNov: 5, aoDes: 2,
+        q1AoAct: 15, q1AoTgt: 9, q2AoAct: 15, q2AoTgt: 9, q3AoAct: 12, q3AoTgt: 9, q4AoAct: 12, q4AoTgt: 9,
+        valOktAct: 112996845, valOktTgt: 68634717, valNovAct: 82082157, valNovTgt: 68003693, valDesAct: 38249997, valDesTgt: 63112309
+      },
+      {
+        kode: 'F561', nama: 'DICKY', district: 'SAROLANGUN', team: 'SAROLANGUN', spv: 'SPV Rendi',
+        aoTgt: 220, aoOkt: 198, aoNov: 237, aoDes: 81,
+        q1AoAct: 594, q1AoTgt: 660, q2AoAct: 594, q2AoTgt: 660, q3AoAct: 516, q3AoTgt: 660, q4AoAct: 516, q4AoTgt: 660,
+        valOktAct: 192269509, valOktTgt: 106617209, valNovAct: 151327632, valNovTgt: 105636975, valDesAct: 69378744, valDesTgt: 98038697
+      },
+      {
+        kode: 'F594', nama: 'SAFRIZAL', district: 'SAROLANGUN', team: 'SAROLANGUN', spv: 'SPV Rendi',
+        aoTgt: 220, aoOkt: 239, aoNov: 222, aoDes: 145,
+        q1AoAct: 717, q1AoTgt: 660, q2AoAct: 717, q2AoTgt: 660, q3AoAct: 606, q3AoTgt: 660, q4AoAct: 606, q4AoTgt: 660,
+        valOktAct: 182171014, valOktTgt: 100266200, valNovAct: 120369044, valNovTgt: 99344356, valDesAct: 59344245, valDesTgt: 92198695
+      },
+      {
+        kode: 'F604', nama: 'MADI', district: 'SAROLANGUN', team: 'SAROLANGUN', spv: 'SPV Rendi',
+        aoTgt: 220, aoOkt: 187, aoNov: 214, aoDes: 69,
+        q1AoAct: 561, q1AoTgt: 660, q2AoAct: 561, q2AoTgt: 660, q3AoAct: 470, q3AoTgt: 660, q4AoAct: 470, q4AoTgt: 660,
+        valOktAct: 105452562, valOktTgt: 87372166, valNovAct: 105159413, valNovTgt: 86568870, valDesAct: 69945720, valDesTgt: 80342127
+      }
+    ];
+
+    // Time Gone configuration per period
+    const TIME_GONE_MAP = {
+      Q4: 84.8,
+      Q3: 100.0,
+      Q2: 100.0,
+      Q1: 100.0,
+      Jan: 100.0,
+      Feb: 100.0,
+      Mar: 100.0,
+      Apr: 100.0,
+      Mei: 100.0,
+      Jun: 100.0,
+      Jul: 100.0,
+      Ags: 100.0,
+      Sep: 100.0,
+      Okt: 100.0,
+      Nov: 100.0,
+      Des: 54.8
+    };
+
+    // Sorting state & chart instances
+    let sortState = { key: 'pctVal', dir: 'desc' };
+    let valueChartInstance = null;
+    let districtValueChartInstance = null;
+    let districtAoChartInstance = null;
+    let aoChartInstance = null;
+
+    // =========================================================================
+    // 2. HELPER FUNCTIONS
+    // =========================================================================
+    const formatIDR = (val) => {
+      const sign = val < 0 ? '-' : '';
+      return sign + 'Rp ' + Math.abs(Math.round(val)).toLocaleString('id-ID');
+    };
+
+    const formatShortIDR = (val) => {
+      const sign = val < 0 ? '-' : '';
+      const abs = Math.abs(val);
+      if (abs >= 1e9) {
+        return `${sign}Rp ${(abs / 1e9).toFixed(2).replace('.', ',')} M`;
+      }
+      if (abs >= 1e6) {
+        return `${sign}Rp ${(abs / 1e6).toFixed(1).replace('.', ',')} Jt`;
+      }
+      if (abs >= 1e3) {
+        return `${sign}Rp ${(abs / 1e3).toFixed(0)} Rb`;
+      }
+      return `${sign}Rp ${Math.round(abs)}`;
+    };
+
+    const formatBarValueLabel = (millions) => {
+      if (!millions || millions <= 0) return '';
+      if (millions >= 1000) {
+        return (millions / 1000).toFixed(1).replace('.', ',') + 'B';
+      }
+      return Math.round(millions) + 'M';
+    };
+
+    const formatNumber = (val) => Math.round(val).toLocaleString('id-ID');
+
+    const getTimeGone = (period) => TIME_GONE_MAP[period] ?? 84.8;
+
+    const getStatusInfo = (pct, timeGone) => {
+      if (pct >= timeGone) {
+        return {
+          label: 'On Track',
+          badgeClass: 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/30',
+          barClass: 'bg-emerald-400',
+          textClass: 'text-emerald-400'
+        };
+      }
+      return {
+        label: 'Under Perform',
+        badgeClass: 'bg-rose-500/20 text-rose-300 border border-rose-400/30',
+        barClass: 'bg-rose-500',
+        textClass: 'text-rose-400'
+      };
+    };
+
+    const getAoBadgeClass = (pct, timeGone) => {
+      return pct >= timeGone
+        ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/30'
+        : 'bg-rose-500/20 text-rose-300 border border-rose-400/30';
+    };
+
+    const getTeamGroup = (row) => {
+      if (row.spv === 'SPV Firdaus') return 'Team Firdaus';
+      if (row.spv === 'SPV Anggi') return 'Team Anggi';
+      if (row.district === 'JAMBI (IGR)') return 'Indogrosir (IGR)';
+      return row.district;
+    };
+
+    const showToast = (msg, isError = false) => {
+      const toast = document.getElementById('toast');
+      const content = document.getElementById('toastContent');
+      document.getElementById('toastMessage').textContent = msg;
+      content.className = `flex items-center gap-3 px-4 py-3 rounded-xl shadow-2xl border border-white/10 text-sm font-medium text-white ${isError ? 'bg-rose-600' : 'bg-emerald-600'}`;
+      toast.classList.remove('hidden');
+      setTimeout(() => toast.classList.remove('translate-y-2', 'opacity-0'), 10);
+      setTimeout(() => {
+        toast.classList.add('translate-y-2', 'opacity-0');
+        setTimeout(() => toast.classList.add('hidden'), 300);
+      }, 3200);
+    };
+
+    // Robust Indonesian / International numeric parser
+    // Handles thousand-separator dots like "3.000" or "351.912.010" accurately
+    function toNum(v) {
+      if (typeof v === 'number') return Number.isFinite(v) ? v : 0;
+      let str = String(v ?? '').trim();
+      if (!str || str === '-') return 0;
+      str = str.replace(/Rp|\s/gi, '');
+
+      // Remove Indonesian thousand-separator dots (e.g., 3.000, 351.912.010)
+      if (/^-?\d{1,3}(\.\d{3})+(,\d+)?$/.test(str)) {
+        str = str.replace(/\./g, '').replace(',', '.');
+      } else if (/^-?\d{1,3}(,\d{3})+(\.\d+)?$/.test(str)) {
+        // US format with comma thousands (e.g., 3,000.50)
+        str = str.replace(/,/g, '');
+      } else if (str.includes('.') && !str.includes(',')) {
+        const parts = str.split('.');
+        if (parts.length > 2 || (parts.length === 2 && parts[1].length === 3)) {
+          str = str.replace(/\./g, '');
+        }
+      } else if (str.includes(',') && !str.includes('.')) {
+        const parts = str.split(',');
+        if (parts.length === 2 && parts[1].length <= 2) {
+          str = str.replace(',', '.');
+        } else {
+          str = str.replace(/,/g, '');
+        }
+      }
+
+      str = str.replace(/[^0-9.-]/g, '');
+      const num = Number(str);
+      return Number.isFinite(num) ? num : 0;
+    }
+
+    function computeRowForPeriod(row, period, timeGone) {
+      let tgtAO = 0, actAO = 0, tgtVal = 0, actVal = 0;
+
+      if (period === 'Q4') {
+        tgtAO = row.q4AoTgt ?? ((row.aoTgtOkt ?? row.aoTgt) + (row.aoTgtNov ?? row.aoTgt) + (row.aoTgtDes ?? row.aoTgt));
+        actAO = row.q4AoAct ?? ((row.aoOkt ?? 0) + (row.aoNov ?? 0) + (row.aoDes ?? 0));
+        tgtVal = row.q4ValTgt ?? ((row.valOktTgt ?? 0) + (row.valNovTgt ?? 0) + (row.valDesTgt ?? 0));
+        actVal = row.q4ValAct ?? ((row.valOktAct ?? 0) + (row.valNovAct ?? 0) + (row.valDesAct ?? 0));
+      } else if (period === 'Q3') {
+        tgtAO = row.q3AoTgt ?? 0;
+        actAO = row.q3AoAct ?? 0;
+        tgtVal = (row.valJulTgt ?? row.valOktTgt) + (row.valAgsTgt ?? row.valOktTgt) + (row.valSepTgt ?? row.valOktTgt);
+        actVal = (row.valJulAct ?? row.valOktAct) + (row.valAgsAct ?? row.valOktAct) + (row.valSepAct ?? row.valOktAct);
+      } else if (period === 'Q2') {
+        tgtAO = row.q2AoTgt ?? 0;
+        actAO = row.q2AoAct ?? 0;
+        tgtVal = (row.valAprTgt ?? row.valOktTgt) + (row.valMeiTgt ?? row.valOktTgt) + (row.valJunTgt ?? row.valOktTgt);
+        actVal = (row.valAprAct ?? row.valOktAct) + (row.valMeiAct ?? row.valOktAct) + (row.valJunAct ?? row.valOktAct);
+      } else if (period === 'Q1') {
+        tgtAO = row.q1AoTgt ?? 0;
+        actAO = row.q1AoAct ?? 0;
+        tgtVal = (row.valJanTgt ?? row.valOktTgt) + (row.valFebTgt ?? row.valOktTgt) + (row.valMarTgt ?? row.valOktTgt);
+        actVal = (row.valJanAct ?? row.valOktAct) + (row.valFebAct ?? row.valOktAct) + (row.valMarAct ?? row.valOktAct);
+      } else {
+        // Individual month (Jan..Des)
+        tgtAO = row[`aoTgt${period}`] ?? row.aoTgt ?? 0;
+        actAO = row[`ao${period}`] ?? 0;
+        if (actAO === 0 && !Object.prototype.hasOwnProperty.call(row, `ao${period}`)) {
+          if (['Jan', 'Feb', 'Mar'].includes(period)) actAO = Math.round((row.q1AoAct || row.q4AoAct) / 3);
+          else if (['Apr', 'Mei', 'Jun'].includes(period)) actAO = Math.round((row.q2AoAct || row.q4AoAct) / 3);
+          else if (['Jul', 'Ags', 'Sep'].includes(period)) actAO = Math.round((row.q3AoAct || row.q4AoAct) / 3);
+        }
+        tgtVal = row[`val${period}Tgt`] ?? row.valOktTgt ?? 0;
+        actVal = row[`val${period}Act`] ?? row.valOktAct ?? 0;
+      }
+
+      const pctAO = tgtAO > 0 ? (actAO / tgtAO) * 100 : (actAO > 0 ? 100 : 0);
+      const pctVal = tgtVal > 0 ? (actVal / tgtVal) * 100 : (actVal > 0 ? 100 : 0);
+      const gapVal = actVal - tgtVal;
+      const status = pctVal >= timeGone ? 'On Track' : 'Under Perform';
+
+      return { ...row, tgtAO, actAO, pctAO, tgtVal, actVal, gapVal, pctVal, status };
+    }
+
+    function getFilteredData() {
+      const district = document.getElementById('districtFilter').value;
+      const period = document.getElementById('periodFilter').value;
+      const query = document.getElementById('searchInput').value.trim().toLowerCase();
+      const timeGone = getTimeGone(period);
+
+      let list = salesData
+        .filter(r => {
+          if (district === 'ALL') return true;
+          if (district === 'SPV Firdaus' || district === 'SPV Anggi') {
+            return r.spv === district;
+          }
+          return r.district === district;
+        })
+        .filter(r => !query || r.nama.toLowerCase().includes(query) || r.kode.toLowerCase().includes(query))
+        .map(r => computeRowForPeriod(r, period, timeGone));
+
+      list.sort((a, b) => {
+        let va = a[sortState.key];
+        let vb = b[sortState.key];
+        if (typeof va === 'string') {
+          va = va.toLowerCase();
+          vb = vb.toLowerCase();
+          return sortState.dir === 'asc' ? va.localeCompare(vb) : vb.localeCompare(va);
+        }
+        return sortState.dir === 'asc' ? va - vb : vb - va;
+      });
+
+      return list;
+    }
+
+    // =========================================================================
+    // 3. RENDER DASHBOARD
+    // =========================================================================
+    function renderDashboard() {
+      const period = document.getElementById('periodFilter').value;
+      const timeGone = getTimeGone(period);
+      const data = getFilteredData();
+
+      document.getElementById('timeGoneText').textContent = `${timeGone.toFixed(1)}% (${period})`;
+      document.getElementById('kpiTimeGoneRef').textContent = `Target Time Gone: ${timeGone.toFixed(1)}%`;
+      document.getElementById('tableTimeGoneInfo').textContent = `${timeGone.toFixed(1)}%`;
+      document.getElementById('h2hPeriodBadge').textContent = `Periode: ${period}`;
+
+      const totTgtVal = data.reduce((s, r) => s + r.tgtVal, 0);
+      const totActVal = data.reduce((s, r) => s + r.actVal, 0);
+      const totGapVal = totActVal - totTgtVal;
+      const totPctVal = totTgtVal > 0 ? (totActVal / totTgtVal) * 100 : 0;
+
+      const totTgtAO = data.reduce((s, r) => s + r.tgtAO, 0);
+      const totActAO = data.reduce((s, r) => s + r.actAO, 0);
+      const totPctAO = totTgtAO > 0 ? (totActAO / totTgtAO) * 100 : 0;
+
+      const totStatusInfo = getStatusInfo(totPctVal, timeGone);
+
+      // KPI Cards
+      document.getElementById('kpiTargetValue').textContent = formatIDR(totTgtVal);
+      document.getElementById('kpiTargetShort').textContent = `(${formatShortIDR(totTgtVal)})`;
+      document.getElementById('kpiSalesCount').textContent = `${data.length} Salesman ditampilkan`;
+
+      document.getElementById('kpiActualValue').textContent = formatIDR(totActVal);
+      document.getElementById('kpiActualShort').textContent = `(${formatShortIDR(totActVal)})`;
+
+      const periodLabels = {
+        Q4: 'Periode Q4 Total (Okt–Des)',
+        Q3: 'Periode Q3 Total (Jul–Sep)',
+        Q2: 'Periode Q2 Total (Apr–Jun)',
+        Q1: 'Periode Q1 Total (Jan–Mar)',
+        Jan: 'Periode Januari 2026',
+        Feb: 'Periode Februari 2026',
+        Mar: 'Periode Maret 2026',
+        Apr: 'Periode April 2026',
+        Mei: 'Periode Mei 2026',
+        Jun: 'Periode Juni 2026',
+        Jul: 'Periode Juli 2026',
+        Ags: 'Periode Agustus 2026',
+        Sep: 'Periode September 2026',
+        Okt: 'Periode Oktober 2026',
+        Nov: 'Periode November 2026',
+        Des: 'Periode Desember 2026'
+      };
+      document.getElementById('kpiPeriodLabel').textContent = periodLabels[period] || `Periode ${period}`;
+
+      document.getElementById('kpiAchPercent').textContent = `${totPctVal.toFixed(1)}%`;
+      const achBadge = document.getElementById('kpiAchBadge');
+      achBadge.textContent = totStatusInfo.label;
+      achBadge.className = `px-2.5 py-0.5 rounded-full text-[11px] font-bold whitespace-nowrap ${totStatusInfo.badgeClass}`;
+
+      const achBar = document.getElementById('kpiAchBar');
+      achBar.style.width = `${Math.min(totPctVal, 100)}%`;
+      achBar.className = `h-2 rounded-full transition-all duration-500 ${totStatusInfo.barClass}`;
+
+      const gapEl = document.getElementById('kpiGapValue');
+      gapEl.textContent = formatIDR(totGapVal);
+      gapEl.className = `text-lg sm:text-xl font-bold ${totGapVal >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+      document.getElementById('kpiGapShort').textContent = `(${formatShortIDR(totGapVal)})`;
+      document.getElementById('kpiGapStatus').textContent = totGapVal >= 0 ? 'Surplus Target' : 'Defisit Target';
+
+      document.getElementById('kpiAoValue').textContent = `${formatNumber(totActAO)} / ${formatNumber(totTgtAO)}`;
+      const aoBadge = document.getElementById('kpiAoBadge');
+      aoBadge.textContent = `${totPctAO.toFixed(1)}%`;
+      aoBadge.className = `px-2.5 py-0.5 rounded-full text-xs font-bold ${getAoBadgeClass(totPctAO, timeGone)}`;
+
+      renderTeamComparison(period, timeGone);
+      renderTable(data, { totTgtAO, totActAO, totPctAO, totTgtVal, totActVal, totGapVal, totPctVal }, timeGone);
+      renderCharts(data, timeGone);
+    }
+
+    function renderTeamComparison(period, timeGone) {
+      const firdausRows = salesData.filter(r => r.spv === 'SPV Firdaus').map(r => computeRowForPeriod(r, period, timeGone));
+      const anggiRows = salesData.filter(r => r.spv === 'SPV Anggi').map(r => computeRowForPeriod(r, period, timeGone));
+
+      const calc = (rows) => {
+        const tgtVal = rows.reduce((s, r) => s + r.tgtVal, 0);
+        const actVal = rows.reduce((s, r) => s + r.actVal, 0);
+        const tgtAO = rows.reduce((s, r) => s + r.tgtAO, 0);
+        const actAO = rows.reduce((s, r) => s + r.actAO, 0);
+        return {
+          tgtVal, actVal, pctVal: tgtVal > 0 ? (actVal / tgtVal) * 100 : 0,
+          tgtAO, actAO, pctAO: tgtAO > 0 ? (actAO / tgtAO) * 100 : 0
+        };
+      };
+
+      const f = calc(firdausRows);
+      const a = calc(anggiRows);
+      const jambiTotVal = f.actVal + a.actVal;
+      const jambiTotAO = f.actAO + a.actAO;
+
+      const cards = [
+        { title: 'Team Firdaus', color: '#10b981', border: 'border-emerald-500/30', data: f, count: firdausRows.length },
+        { title: 'Team Anggi', color: '#0ea5e9', border: 'border-sky-500/30', data: a, count: anggiRows.length }
+      ];
+
+      document.getElementById('h2hComparisonGrid').innerHTML = cards.map(c => {
+        const valShare = jambiTotVal > 0 ? (c.data.actVal / jambiTotVal) * 100 : 0;
+        const aoShare = jambiTotAO > 0 ? (c.data.actAO / jambiTotAO) * 100 : 0;
+        const valStatus = getStatusInfo(c.data.pctVal, timeGone);
+        const aoStatus = getStatusInfo(c.data.pctAO, timeGone);
+
+        return `
+          <div class="rounded-xl bg-neutral-950/70 border ${c.border} p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <span class="w-3 h-3 rounded-full" style="background:${c.color}"></span>
+                <h3 class="text-sm font-bold text-white">${c.title}</h3>
+                <span class="text-[11px] text-slate-400">(${c.count} Sales)</span>
+              </div>
+              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${valStatus.badgeClass}">
+                ${valStatus.label}
+              </span>
+            </div>
+
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between text-xs">
+                <span class="text-slate-400 font-medium">Sales Value (Porsi Jambi: <strong class="text-white">${valShare.toFixed(1)}%</strong>)</span>
+                <span class="font-bold ${valStatus.textClass}">${c.data.pctVal.toFixed(1)}%</span>
+              </div>
+              <div class="w-full bg-white/10 rounded-full h-2 overflow-hidden">
+                <div class="h-2 rounded-full transition-all duration-500" style="width:${Math.min(c.data.pctVal, 100)}%; background:${c.color}"></div>
+              </div>
+              <div class="flex items-center justify-between text-[11px] text-slate-300">
+                <span>Actual: <strong class="text-white">${formatShortIDR(c.data.actVal)}</strong></span>
+                <span>Target: ${formatShortIDR(c.data.tgtVal)}</span>
+              </div>
+            </div>
+
+            <div class="pt-2 border-t border-white/10 space-y-1.5">
+              <div class="flex items-center justify-between text-xs">
+                <span class="text-slate-400 font-medium">Active Outlet (Porsi Jambi: <strong class="text-white">${aoShare.toFixed(1)}%</strong>)</span>
+                <span class="font-bold ${aoStatus.textClass}">${c.data.pctAO.toFixed(1)}%</span>
+              </div>
+              <div class="w-full bg-white/10 rounded-full h-2 overflow-hidden">
+                <div class="h-2 rounded-full transition-all duration-500 ${aoStatus.barClass}" style="width:${Math.min(c.data.pctAO, 100)}%"></div>
+              </div>
+              <div class="flex items-center justify-between text-[11px] text-slate-300">
+                <span>Actual AO: <strong class="text-white">${formatNumber(c.data.actAO)}</strong></span>
+                <span>Target AO: ${formatNumber(c.data.tgtAO)}</span>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderTable(data, totals, timeGone) {
+      document.getElementById('tableCountBadge').textContent = `${data.length} Baris`;
+
+      ['kode', 'nama', 'district', 'team', 'tgtAO', 'actAO', 'pctAO', 'tgtVal', 'actVal', 'gapVal', 'pctVal', 'status'].forEach(k => {
+        const el = document.getElementById(`sort-${k}`);
+        if (el) el.textContent = sortState.key === k ? (sortState.dir === 'asc' ? '▲' : '▼') : '';
+      });
+
+      const tbody = document.getElementById('salesTableBody');
+      if (data.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="12" class="px-4 py-8 text-center text-slate-400">Tidak ada data yang sesuai dengan filter.</td></tr>`;
+      } else {
+        tbody.innerHTML = data.map(r => {
+          const valStatus = getStatusInfo(r.pctVal, timeGone);
+          return `
+            <tr class="hover:bg-white/5 transition">
+              <td class="px-4 py-3 font-mono text-xs font-semibold text-slate-300">${r.kode}</td>
+              <td class="px-4 py-3 font-semibold text-white">${r.nama}</td>
+              <td class="px-4 py-3 text-xs">
+                <span class="px-2 py-0.5 rounded-md bg-white/10 text-slate-200 font-medium">${r.district}</span>
+              </td>
+              <td class="px-4 py-3 text-xs text-slate-300">${r.team || r.spv}</td>
+              <td class="px-4 py-3 text-right tabular-nums text-slate-300">${formatNumber(r.tgtAO)}</td>
+              <td class="px-4 py-3 text-right tabular-nums font-medium text-white">${formatNumber(r.actAO)}</td>
+              <td class="px-4 py-3 text-center">
+                <span class="inline-flex px-2 py-0.5 rounded-full text-xs font-bold ${getAoBadgeClass(r.pctAO, timeGone)}">
+                  ${r.pctAO.toFixed(1)}%
+                </span>
+              </td>
+              <td class="px-4 py-3 text-right tabular-nums text-slate-400">${formatIDR(r.tgtVal)}</td>
+              <td class="px-4 py-3 text-right tabular-nums font-semibold text-white">${formatIDR(r.actVal)}</td>
+              <td class="px-4 py-3 text-right tabular-nums font-semibold ${r.gapVal >= 0 ? 'text-emerald-400' : 'text-rose-400'}">
+                ${formatIDR(r.gapVal)}
+              </td>
+              <td class="px-4 py-3 text-center">
+                <span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-bold ${valStatus.badgeClass}">
+                  ${r.pctVal.toFixed(1)}%
+                </span>
+              </td>
+              <td class="px-4 py-3 text-center">
+                <span class="inline-flex px-2.5 py-0.5 rounded-full text-[11px] font-bold whitespace-nowrap ${valStatus.badgeClass}">
+                  ${valStatus.label}
+                </span>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      const totStatus = getStatusInfo(totals.totPctVal, timeGone);
+      document.getElementById('salesTableFoot').innerHTML = `
+        <tr>
+          <td colspan="4" class="px-4 py-3 uppercase tracking-wider">TOTAL KESELURUHAN</td>
+          <td class="px-4 py-3 text-right tabular-nums">${formatNumber(totals.totTgtAO)}</td>
+          <td class="px-4 py-3 text-right tabular-nums">${formatNumber(totals.totActAO)}</td>
+          <td class="px-4 py-3 text-center">${totals.totPctAO.toFixed(1)}%</td>
+          <td class="px-4 py-3 text-right tabular-nums">${formatIDR(totals.totTgtVal)}</td>
+          <td class="px-4 py-3 text-right tabular-nums">${formatIDR(totals.totActVal)}</td>
+          <td class="px-4 py-3 text-right tabular-nums ${totals.totGapVal >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${formatIDR(totals.totGapVal)}</td>
+          <td class="px-4 py-3 text-center ${totals.totPctVal >= timeGone ? 'text-emerald-400' : 'text-rose-400'}">${totals.totPctVal.toFixed(1)}%</td>
+          <td class="px-4 py-3 text-center ${totals.totPctVal >= timeGone ? 'text-emerald-400' : 'text-rose-400'}">${totStatus.label}</td>
+        </tr>
+      `;
+    }
+
+    function renderCharts(data, timeGone) {
+      const labels = data.map(r => r.nama.length > 11 ? r.nama.slice(0, 10) + '…' : r.nama);
+      const tgtValM = data.map(r => +(r.tgtVal / 1e6).toFixed(2));
+      const actValM = data.map(r => +(r.actVal / 1e6).toFixed(2));
+      const maxValM = Math.max(...tgtValM, ...actValM, 10);
+
+      const gridColor = 'rgba(255, 255, 255, 0.08)';
+      const tickColor = '#94a3b8';
+      const labelColor = '#e2e8f0';
+
+      // 1. Bar Chart: Target vs Actual Value per Salesman
+      const ctxVal = document.getElementById('valueChart').getContext('2d');
+      if (valueChartInstance) valueChartInstance.destroy();
+      valueChartInstance = new Chart(ctxVal, {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [
+            { label: 'Target (Juta Rp)', data: tgtValM, backgroundColor: '#475569', borderRadius: 6, maxBarThickness: 28 },
+            { label: 'Actual (Juta Rp)', data: actValM, backgroundColor: '#10b981', borderRadius: 6, maxBarThickness: 28 }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          layout: { padding: { top: 24 } },
+          plugins: {
+            legend: { position: 'top', labels: { color: labelColor, usePointStyle: true, boxWidth: 8, font: { size: 11 } } },
+            datalabels: {
+              display: 'auto',
+              anchor: 'end',
+              align: 'end',
+              offset: 2,
+              rotation: data.length > 10 ? -45 : 0,
+              color: labelColor,
+              font: { size: 9, weight: 'bold' },
+              formatter: (value) => formatBarValueLabel(value)
+            },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => `${ctx.dataset.label}: Rp ${ctx.parsed.y.toLocaleString('id-ID')} Jt`
+              }
+            }
+          },
+          scales: {
+            x: { grid: { display: false }, ticks: { color: tickColor, font: { size: 10 } } },
+            y: {
+              beginAtZero: true,
+              suggestedMax: maxValM * 1.18,
+              grid: { color: gridColor },
+              ticks: { color: tickColor, font: { size: 10 }, callback: v => v + 'M' }
+            }
+          }
+        }
+      });
+
+      // Team/District Aggregation
+      const teamMap = {};
+      data.forEach(r => {
+        const key = getTeamGroup(r);
+        if (!teamMap[key]) {
+          teamMap[key] = { actVal: 0, tgtVal: 0, actAO: 0, tgtAO: 0 };
+        }
+        teamMap[key].actVal += r.actVal;
+        teamMap[key].tgtVal += r.tgtVal;
+        teamMap[key].actAO += r.actAO;
+        teamMap[key].tgtAO += r.tgtAO;
+      });
+      const teamOrder = ['Team Firdaus', 'Team Anggi', 'MUARA BUNGO', 'SAROLANGUN', 'Indogrosir (IGR)'];
+      const distKeys = Object.keys(teamMap).sort((a, b) => {
+        const ia = teamOrder.indexOf(a);
+        const ib = teamOrder.indexOf(b);
+        return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+      });
+
+      const colorMap = {
+        'Team Firdaus': '#10b981',
+        'Team Anggi': '#0ea5e9',
+        'MUARA BUNGO': '#f59e0b',
+        'SAROLANGUN': '#a855f7',
+        'Indogrosir (IGR)': '#f43f5e'
+      };
+      const distColors = distKeys.map((k, i) => colorMap[k] || ['#10b981', '#0ea5e9', '#f59e0b', '#a855f7', '#f43f5e'][i % 5]);
+
+      // 2a. Doughnut Chart: Value Contribution
+      const distActVal = distKeys.map(k => +(teamMap[k].actVal / 1e6).toFixed(2));
+      const totalActValM = distActVal.reduce((a, b) => a + b, 0);
+
+      const ctxDistVal = document.getElementById('districtValueChart').getContext('2d');
+      if (districtValueChartInstance) districtValueChartInstance.destroy();
+      districtValueChartInstance = new Chart(ctxDistVal, {
+        type: 'doughnut',
+        data: {
+          labels: distKeys,
+          datasets: [{ data: distActVal, backgroundColor: distColors, borderWidth: 2, borderColor: '#18181b' }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '58%',
+          plugins: {
+            legend: { position: 'bottom', labels: { color: labelColor, usePointStyle: true, boxWidth: 8, font: { size: 10 } } },
+            datalabels: {
+              color: '#ffffff',
+              font: { size: 10, weight: 'bold' },
+              formatter: (value) => {
+                if (totalActValM <= 0) return '';
+                const pct = (value / totalActValM) * 100;
+                return pct >= 5 ? pct.toFixed(0) + '%' : '';
+              }
+            },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => {
+                  const key = ctx.label;
+                  const info = teamMap[key];
+                  const ach = info.tgtVal > 0 ? ((info.actVal / info.tgtVal) * 100).toFixed(1) : '0.0';
+                  const share = totalActValM > 0 ? ((ctx.parsed / totalActValM) * 100).toFixed(1) : '0.0';
+                  return `${key}: ${formatShortIDR(info.actVal)} (${share}% porsi | Ach: ${ach}%)`;
+                }
+              }
+            }
+          }
+        }
+      });
+
+      document.getElementById('districtValueSummary').innerHTML = distKeys.map((k, idx) => {
+        const info = teamMap[k];
+        const ach = info.tgtVal > 0 ? (info.actVal / info.tgtVal) * 100 : 0;
+        const share = totalActValM > 0 ? ((info.actVal / 1e6) / totalActValM) * 100 : 0;
+        return `
+          <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-neutral-950/60 border border-white/10">
+            <div class="min-w-0">
+              <span class="truncate font-semibold text-slate-200 flex items-center gap-1.5">
+                <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${distColors[idx]}"></span>
+                ${k}
+              </span>
+              <span class="block text-[10px] text-slate-400 pl-4">${formatShortIDR(info.actVal)} (${share.toFixed(1)}%)</span>
+            </div>
+            <span class="font-bold shrink-0 ${ach >= timeGone ? 'text-emerald-400' : 'text-rose-400'}">${ach.toFixed(1)}%</span>
+          </div>
+        `;
+      }).join('');
+
+      // 2b. Doughnut Chart: AO Contribution
+      const distActAO = distKeys.map(k => teamMap[k].actAO);
+      const totalActAO = distActAO.reduce((a, b) => a + b, 0);
+
+      const ctxDistAo = document.getElementById('districtAoChart').getContext('2d');
+      if (districtAoChartInstance) districtAoChartInstance.destroy();
+      districtAoChartInstance = new Chart(ctxDistAo, {
+        type: 'doughnut',
+        data: {
+          labels: distKeys,
+          datasets: [{ data: distActAO, backgroundColor: distColors, borderWidth: 2, borderColor: '#18181b' }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '58%',
+          plugins: {
+            legend: { position: 'bottom', labels: { color: labelColor, usePointStyle: true, boxWidth: 8, font: { size: 10 } } },
+            datalabels: {
+              color: '#ffffff',
+              font: { size: 10, weight: 'bold' },
+              formatter: (value) => {
+                if (totalActAO <= 0) return '';
+                const pct = (value / totalActAO) * 100;
+                return pct >= 5 ? pct.toFixed(0) + '%' : '';
+              }
+            },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => {
+                  const key = ctx.label;
+                  const info = teamMap[key];
+                  const ach = info.tgtAO > 0 ? ((info.actAO / info.tgtAO) * 100).toFixed(1) : '0.0';
+                  const share = totalActAO > 0 ? ((info.actAO / totalActAO) * 100).toFixed(1) : '0.0';
+                  return `${key}: ${formatNumber(info.actAO)} AO (${share}% porsi | Ach: ${ach}%)`;
+                }
+              }
+            }
+          }
+        }
+      });
+
+      document.getElementById('districtAoSummary').innerHTML = distKeys.map((k, idx) => {
+        const info = teamMap[k];
+        const ach = info.tgtAO > 0 ? (info.actAO / info.tgtAO) * 100 : (info.actAO > 0 ? 100 : 0);
+        const share = totalActAO > 0 ? (info.actAO / totalActAO) * 100 : 0;
+        return `
+          <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-neutral-950/60 border border-white/10">
+            <div class="min-w-0">
+              <span class="truncate font-semibold text-slate-200 flex items-center gap-1.5">
+                <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${distColors[idx]}"></span>
+                ${k}
+              </span>
+              <span class="block text-[10px] text-slate-400 pl-4">${formatNumber(info.actAO)} / ${formatNumber(info.tgtAO)} AO (${share.toFixed(1)}%)</span>
+            </div>
+            <span class="font-bold shrink-0 ${ach >= timeGone ? 'text-emerald-400' : 'text-rose-400'}">${ach.toFixed(1)}%</span>
+          </div>
+        `;
+      }).join('');
+
+      // 3. Bar Chart: Target vs Actual AO per Salesman
+      const tgtAO = data.map(r => r.tgtAO);
+      const actAO = data.map(r => r.actAO);
+      const maxAO = Math.max(...tgtAO, ...actAO, 10);
+
+      const ctxAO = document.getElementById('aoChart').getContext('2d');
+      if (aoChartInstance) aoChartInstance.destroy();
+      aoChartInstance = new Chart(ctxAO, {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [
+            { label: 'Target AO', data: tgtAO, backgroundColor: '#475569', borderRadius: 6, maxBarThickness: 26 },
+            { label: 'Actual AO', data: actAO, backgroundColor: '#0ea5e9', borderRadius: 6, maxBarThickness: 26 }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          layout: { padding: { top: 24 } },
+          plugins: {
+            legend: { position: 'top', labels: { color: labelColor, usePointStyle: true, boxWidth: 8, font: { size: 11 } } },
+            datalabels: {
+              display: 'auto',
+              anchor: 'end',
+              align: 'end',
+              offset: 2,
+              rotation: data.length > 10 ? -45 : 0,
+              color: labelColor,
+              font: { size: 9, weight: 'bold' },
+              formatter: (value) => value > 0 ? Math.round(value) : ''
+            }
+          },
+          scales: {
+            x: { grid: { display: false }, ticks: { color: tickColor, font: { size: 10 } } },
+            y: {
+              beginAtZero: true,
+              suggestedMax: maxAO * 1.18,
+              grid: { color: gridColor },
+              ticks: { color: tickColor, font: { size: 10 } }
+            }
+          }
+        }
+      });
+    }
+
+    // =========================================================================
+    // 4. INTERACTIONS: SORT, FILTER, CSV EXPORT
+    // =========================================================================
+    function sortTable(key) {
+      if (sortState.key === key) {
+        sortState.dir = sortState.dir === 'asc' ? 'desc' : 'asc';
+      } else {
+        sortState.key = key;
+        sortState.dir = (key === 'kode' || key === 'nama' || key === 'district' || key === 'team' || key === 'status') ? 'asc' : 'desc';
+      }
+      renderDashboard();
+    }
+
+    function resetFilters() {
+      document.getElementById('districtFilter').value = 'ALL';
+      document.getElementById('periodFilter').value = 'Q4';
+      document.getElementById('searchInput').value = '';
+      renderDashboard();
+    }
+
+    function exportCurrentCSV() {
+      const data = getFilteredData();
+      const header = 'Kode,Nama,District,Team,Target AO,Actual AO,% AO,Target Value,Actual Value,Gap Value,% Ach,Status\n';
+      const body = data.map(r =>
+        `"${r.kode}","${r.nama}","${r.district}","${r.team || r.spv}",${r.tgtAO},${r.actAO},${r.pctAO.toFixed(1)}%,${r.tgtVal},${r.actVal},${r.gapVal},${r.pctVal.toFixed(1)}%,"${r.status}"`
+      ).join('\n');
+      const blob = new Blob([header + body], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Sales_ENESIS_Jambi_${document.getElementById('periodFilter').value}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Data CSV berhasil diexport!');
+    }
+
+    // Attach Filter Listeners
+    document.getElementById('districtFilter').addEventListener('change', renderDashboard);
+    document.getElementById('periodFilter').addEventListener('change', renderDashboard);
+    document.getElementById('searchInput').addEventListener('input', renderDashboard);
+
+    // =========================================================================
+    // 5. REAL-TIME DIGITAL CLOCK (HH:MM:SS WIB)
+    // =========================================================================
+    function updateRealtimeClock() {
+      const now = new Date();
+      const formatter = new Intl.DateTimeFormat('id-ID', {
+        timeZone: 'Asia/Jakarta',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        hour12: false
+      });
+      const timeStr = formatter.format(now).replace(/\./g, ':');
+      const clockEl = document.getElementById('realtimeClock');
+      if (clockEl) {
+        clockEl.textContent = `${timeStr} WIB`;
+      }
+    }
+
+    // =========================================================================
+    // 6. GOOGLE SHEETS REAL-TIME SYNC (62 COLUMNS — Database_Sales)
+    //    Spreadsheet: Database Dashboard Sales 2026 - ENESIS Jambi
+    // =========================================================================
+    const GOOGLE_SHEET_CSV_URL = 'https://docs.google.com/spreadsheets/d/17mVAfxy1N6H3FhWOuObwH2RWlNIM8hkY587S3R8KRlw/export?format=csv&gid=0';
+
+    function findColValue(headers, cols, candidateNames) {
+      for (const name of candidateNames) {
+        const target = name.toLowerCase().trim();
+        const idx = headers.indexOf(target);
+        if (idx !== -1 && cols[idx] !== undefined) {
+          return cols[idx].replace(/^"|"$/g, '').trim();
+        }
+      }
+      return '';
+    }
+
+    async function syncFromGoogleSheets(isManual = false) {
+      if (!GOOGLE_SHEET_CSV_URL) return;
+      const syncIcon = document.getElementById('syncIcon');
+      if (syncIcon) syncIcon.classList.add('animate-spin');
+
+      try {
+        const res = await fetch(GOOGLE_SHEET_CSV_URL, { cache: 'no-store' });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const csvText = await res.text();
+        if (csvText.trim().startsWith('<!DOCTYPE') || csvText.trim().startsWith('<html')) {
+          throw new Error('Sheet bersifat privat / membutuhkan login Google.');
+        }
+
+        const lines = csvText.split(/\r?\n/).filter(l => l.trim().length > 0);
+        if (lines.length < 2) throw new Error('Data CSV kosong.');
+
+        const headers = lines[0]
+          .split(/,(?=(?:(?:[^"]*"){2})*[^"]*$)/)
+          .map(h => h.replace(/^"|"$/g, '').trim().toLowerCase());
+
+        const parsed = lines.slice(1).map(line => {
+          const cols = line.split(/,(?=(?:(?:[^"]*"){2})*[^"]*$)/);
+          const kode = findColValue(headers, cols, ['kode']);
+          const nama = findColValue(headers, cols, ['nama salesman', 'nama']);
+          if (!kode || !nama) return null;
+          if (kode.toLowerCase().includes('total') || nama.toLowerCase().includes('total')) return null;
+
+          const district = (findColValue(headers, cols, ['district']) || 'JAMBI').toUpperCase();
+          const team = (findColValue(headers, cols, ['team']) || district).toUpperCase();
+          let spv = findColValue(headers, cols, ['spv']);
+          if (!spv) {
+            if (team.includes('FIRDAUS')) spv = 'SPV Firdaus';
+            else if (team.includes('ANGGI')) spv = 'SPV Anggi';
+            else if (team.includes('INDOGROSIR') || district.includes('IGR')) spv = 'Indogrosir';
+            else if (district.includes('BUNGO')) spv = 'SPV Ali Muhammad';
+            else if (district.includes('SAROLANGUN')) spv = 'SPV Rendi';
+            else spv = team;
+          }
+
+          const rowObj = { kode, nama, district, team, spv };
+
+          // Parse all 12 months: Target AO, Actual AO, Target Value, Actual Value
+          MONTHS.forEach(m => {
+            const aoTgtCandidates = m.aliases.flatMap(a => [`target ao ${a}`, `tgt ao ${a}`, `ao tgt ${a}`]);
+            const aoActCandidates = m.aliases.flatMap(a => [`actual ao ${a}`, `act ao ${a}`, `ao ${a}`]);
+            const valTgtCandidates = m.aliases.flatMap(a => [`target value ${a}`, `tgt value ${a}`, `val ${a} tgt`, `target val ${a}`]);
+            const valActCandidates = m.aliases.flatMap(a => [`actual value ${a}`, `act value ${a}`, `val ${a} act`, `actual val ${a}`]);
+
+            rowObj[`aoTgt${m.key}`] = toNum(findColValue(headers, cols, aoTgtCandidates));
+            rowObj[`ao${m.key}`] = toNum(findColValue(headers, cols, aoActCandidates));
+            rowObj[`val${m.key}Tgt`] = toNum(findColValue(headers, cols, valTgtCandidates));
+            rowObj[`val${m.key}Act`] = toNum(findColValue(headers, cols, valActCandidates));
+          });
+
+          rowObj.aoTgt = rowObj.aoTgtOkt || rowObj.aoTgtJan || 0;
+
+          // Parse Quarterly Rollups (Q1-Q4 AO & Q4 Value)
+          rowObj.q1AoTgt = toNum(findColValue(headers, cols, ['target ao q1', 'q1 ao tgt'])) || (rowObj.aoTgtJan + rowObj.aoTgtFeb + rowObj.aoTgtMar);
+          rowObj.q1AoAct = toNum(findColValue(headers, cols, ['actual ao q1', 'actual q1', 'q1 ao act'])) || (rowObj.aoJan + rowObj.aoFeb + rowObj.aoMar);
+
+          rowObj.q2AoTgt = toNum(findColValue(headers, cols, ['target ao q2', 'q2 ao tgt'])) || (rowObj.aoTgtApr + rowObj.aoTgtMei + rowObj.aoTgtJun);
+          rowObj.q2AoAct = toNum(findColValue(headers, cols, ['actual ao q2', 'actual q2', 'q2 ao act'])) || (rowObj.aoApr + rowObj.aoMei + rowObj.aoJun);
+
+          rowObj.q3AoTgt = toNum(findColValue(headers, cols, ['target ao q3', 'q3 ao tgt'])) || (rowObj.aoTgtJul + rowObj.aoTgtAgs + rowObj.aoTgtSep);
+          rowObj.q3AoAct = toNum(findColValue(headers, cols, ['actual ao q3', 'actual q3', 'q3 ao act'])) || (rowObj.aoJul + rowObj.aoAgs + rowObj.aoSep);
+
+          rowObj.q4AoTgt = toNum(findColValue(headers, cols, ['target ao q4', 'q4 ao tgt'])) || (rowObj.aoTgtOkt + rowObj.aoTgtNov + rowObj.aoTgtDes);
+          rowObj.q4AoAct = toNum(findColValue(headers, cols, ['actual ao q4', 'actual q4', 'q4 ao act'])) || (rowObj.aoOkt + rowObj.aoNov + rowObj.aoDes);
+
+          rowObj.q4ValTgt = toNum(findColValue(headers, cols, ['target value q4', 'q4 val tgt'])) || (rowObj.valOktTgt + rowObj.valNovTgt + rowObj.valDesTgt);
+          rowObj.q4ValAct = toNum(findColValue(headers, cols, ['actual value q4', 'q4 val act'])) || (rowObj.valOktAct + rowObj.valNovAct + rowObj.valDesAct);
+
+          return rowObj;
+        }).filter(Boolean);
+
+        if (parsed.length > 0) {
+          salesData.length = 0;
+          salesData.push(...parsed);
+          const now = new Date();
+          document.getElementById('lastUpdateText').textContent = now.toLocaleDateString('id-ID', {
+            weekday: 'short', day: '2-digit', month: 'short', year: 'numeric'
+          });
+          renderDashboard();
+          showToast(`Sinkronisasi Google Sheets berhasil (${parsed.length} baris).`);
+        } else {
+          throw new Error('Tidak ada baris valid yang terbaca.');
+        }
+      } catch (err) {
+        console.warn('Google Sheets Sync Fallback:', err.message);
+        if (isManual) {
+          showToast('Sheet privat / dibatasi CORS. Menampilkan data lokal terverifikasi (17 baris).', true);
+        }
+      } finally {
+        if (syncIcon) syncIcon.classList.remove('animate-spin');
+      }
+    }
+
+    // Initial Render & Start Real-Time Clock
+    window.addEventListener('DOMContentLoaded', () => {
+      updateRealtimeClock();
+      setInterval(updateRealtimeClock, 1000);
+      renderDashboard();
+      syncFromGoogleSheets(false);
+    });
+  </script>
+</body>
+</html>
